@@ -71,6 +71,29 @@ export async function createRunmask(source = new URL('./runmask.wasm', import.me
       })
       return result
     },
+    bounds(counts, h, w) {
+      shape(h,w)
+      return call([runs(counts)], Uint32Array, 4, (args,dst,cap) =>
+        e.rm_bounds(...args,h,w,dst,cap) === 1 ? 4 : -1)
+    },
+    compress(counts,h,w) {
+      shape(h,w)
+      const bytes = call([runs(counts)],Uint8Array,counts.length*7,(args,dst,cap) => {
+        const used = e.rm_compress(...args,h,w,dst,cap)
+        return used > 0 ? used : -1
+      })
+      return new TextDecoder().decode(bytes)
+    },
+    expand(text,h,w) {
+      const pixels = shape(h,w)
+      if (typeof text !== 'string' || !text.length || text.length > 67108864 || /[^0-o]/.test(text))
+        throw TypeError('Expected a COCO counts string (ASCII 48–111)')
+      const bytes = new TextEncoder().encode(text)
+      return call([bytes],Uint32Array,Math.min(pixels+1,text.length),(args,dst,cap) => {
+        const used = e.rm_expand(...args,h,w,dst,cap)
+        return used > 0 ? used : -1
+      })
+    },
     overlap(a, b, h, w) {
       shape(h, w)
       return call([runs(a), runs(b)], Uint32Array, 2, (args, dst, cap) =>

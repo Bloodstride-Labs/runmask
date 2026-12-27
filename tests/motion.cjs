@@ -11,7 +11,7 @@ for(const file of process.argv.slice(2)){
  cb(100);cb(200)
  assert(!pixels.equals(first))
  button.onclick()
- assert.equal(button.textContent,'Play rotation')
+ assert.equal(button.textContent,'Play motion')
  console.log(file,canvas.width,canvas.height,frame)
  if(process.env.PREVIEW)fs.writeFileSync(file.split('/')[0]+'.raw',first)
 }

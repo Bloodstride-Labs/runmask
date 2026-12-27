@@ -38,3 +38,27 @@ test "overlap handles leading foreground, shared boundaries and empty union" {
     assert overlap(empty, empty, 2, 2, mut out) == 1
     assert out[0] == 0 && out[1] == 0
 }
+
+test "COCO delta round trip and column crossing" {
+    let runs: Vec<u32> = [0, 2, 1, 1, 2]
+    let bytes = Vec.filled<u8>(5, 0)
+    let out = Vec.filled<u32>(5, 0)
+    assert compress(runs, 2, 3, mut bytes) == 5
+    assert bytes[3] == 79 && bytes[4] == 49
+    assert expand(bytes, 2, 3, mut out) == 5
+    for k in 0..5u64 { assert runs[k] == out[k] }
+    let crossing: Vec<u32> = [2, 2, 2]
+    assert bounds(crossing, 3, 2, mut out) == 1
+    assert out[0] == 0 && out[1] == 0 && out[2] == 2 && out[3] == 3
+}
+
+test "short and truncated streams preserve output" {
+    let broken: Vec<u8> = [49, 80]
+    let out = Vec.filled<u32>(4, 88)
+    assert expand(broken, 2, 2, mut out) == -1
+    assert out[0] == 88
+    let bytes = Vec.filled<u8>(1, 9)
+    let runs: Vec<u32> = [1, 3]
+    assert compress(runs, 2, 2, mut bytes) == -1
+    assert bytes[0] == 9
+}
