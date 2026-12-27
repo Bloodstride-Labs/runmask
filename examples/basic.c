@@ -13,6 +13,13 @@ int main(void) {
     for (size_t i = 0; i < 6; i++) assert(mask[i] == pixels[i]);
     assert(rm_overlap(runs, n, runs, n, 2, 3, stats, 2) == 1);
     assert(stats[0] == 3 && stats[1] == 3);
+    uint8_t text[49];
+    uint32_t copy[7], rect[4];
+    int32_t bytes = rm_compress(runs, n, 2, 3, text, sizeof(text));
+    assert(bytes == 5 && text[3] == 'O');
+    assert(rm_expand(text, bytes, 2, 3, copy, 7) == n);
+    assert(rm_bounds(copy, n, 2, 3, rect, 4) == 1);
+    assert(rect[0] == 0 && rect[1] == 0 && rect[2] == 2 && rect[3] == 2);
     puts("Runmask C ABI passed");
     return 0;
 }

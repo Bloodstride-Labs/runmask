@@ -23,8 +23,11 @@ extern "C" {
 #endif
 
 extern int32_t rm_area(const uint32_t *counts_ptr, size_t counts_len, uint32_t height, uint32_t width);
+extern int32_t rm_bounds(const uint32_t *counts_ptr, size_t counts_len, uint32_t height, uint32_t width, uint32_t *out_ptr, size_t out_len);
+extern int32_t rm_compress(const uint32_t *counts_ptr, size_t counts_len, uint32_t height, uint32_t width, uint8_t *dst_ptr, size_t dst_len);
 extern int32_t rm_decode(const uint32_t *counts_ptr, size_t counts_len, uint32_t height, uint32_t width, uint8_t *mask_ptr, size_t mask_len);
 extern int32_t rm_encode(const uint8_t *mask_ptr, size_t mask_len, uint32_t height, uint32_t width, uint32_t *counts_ptr, size_t counts_len);
+extern int32_t rm_expand(const uint8_t *src_ptr, size_t src_len, uint32_t height, uint32_t width, uint32_t *dst_ptr, size_t dst_len);
 extern int32_t rm_overlap(const uint32_t *a_ptr, size_t a_len, const uint32_t *b_ptr, size_t b_len, uint32_t height, uint32_t width, uint32_t *out_ptr, size_t out_len);
 
 /* Embedding runtime: a foreign thread registers its exit hook (its arena is adopted

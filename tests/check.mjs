@@ -23,6 +23,12 @@ for (let id=0; id<550; id++) {
   if (id < 2) a.fill(id)
   const x=rm.encode(a,h,w), y=rm.encode(b,h,w)
   assert.deepEqual(x,counts(a,h,w))
+  assert.deepEqual(rm.expand(rm.compress(x,h,w),h,w),x)
+  const indices = [...a.keys()].filter(i=>a[i])
+  const xs=indices.map(i=>i%w), ys=indices.map(i=>Math.floor(i/w))
+  const x0=Math.min(...xs), y0=Math.min(...ys)
+  assert.deepEqual([...rm.bounds(x,h,w)], indices.length ?
+    [x0,y0,Math.max(...xs)-x0+1,Math.max(...ys)-y0+1] : [0,0,0,0])
   assert.deepEqual(rm.decode(x,h,w),a.map(v=>Number(!!v)))
   assert.equal(rm.area(x,h,w),a.filter(Boolean).length)
   const both=b.filter((v,i)=>v && a[i]).length
@@ -39,3 +45,18 @@ assert.throws(()=>rm.encode(new Uint8Array(1),0,2))
 assert.throws(()=>rm.decode(Uint32Array.of(1),-1,1))
 assert.throws(()=>rm.encode(new Uint8Array(2),1,1))
 console.log('550 mask pairs, column order, normalization, area, intersection/union and rejection checks passed')
+
+const known = Uint32Array.of(0,2,1,1,2)
+assert.equal(rm.compress(known,2,3),'021O1')
+assert.deepEqual(rm.expand('021O1',2,3),known)
+assert.deepEqual([...rm.bounds(known,2,3)],[0,0,2,2])
+for (const text of ['', 'P', 'p', '000', '1', 'PPPPPPP0', 'O', '0é']) {
+  assert.throws(()=>rm.expand(text,2,3))
+}
+for(const n of [1,15,16,31,32,512,65537,2147483646]){
+  const all = Uint32Array.of(0,n)
+  assert.deepEqual(rm.expand(rm.compress(all,1,n),1,n),all)
+  assert.deepEqual([...rm.bounds(all,1,n)],[0,0,n,1])
+  assert.deepEqual([...rm.bounds(Uint32Array.of(n),1,n)],[0,0,0,0])
+}
+console.log('COCO strings, signed deltas, malformed runs, extreme sizes and exact boxes passed')
