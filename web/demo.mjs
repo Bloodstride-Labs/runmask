@@ -1,6 +1,6 @@
 import {createRunmask} from './runmask.mjs'
 const get = id => document.getElementById(id)
-const ctx = document.querySelector('canvas').getContext('2d')
+const ctx = document.querySelector('.figure canvas').getContext('2d')
 const w = 120, h = 40
 function mask(offset, ring) {
   return Uint8Array.from({length:w*h}, (_,i) => {
