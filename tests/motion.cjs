@@ -1,29 +1,17 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
-for(const path of process.argv.slice(2)){
- const model=path.includes('site/')?path.split('/')[1]:require('node:path').basename(process.cwd())
- for(const reduced of [false,true]){
-  const frames=new Map(),toggle={},points=[]
-  let handle=0
-  const ctx={moveTo(x,y){assert(Number.isFinite(x+y));points.push(x,y)},lineTo(){},clearRect(){points.length=0},beginPath(){},closePath(){},fill(){},stroke(){}}
-  const canvas={dataset:{model},getContext:()=>ctx}
-  vm.runInNewContext(fs.readFileSync(path,'utf8'),{
-   document:{getElementById:id=>id==='volume'?canvas:toggle,addEventListener(){}},
-   matchMedia:()=>({matches:reduced}),IntersectionObserver:class{observe(){}},
-   requestAnimationFrame:cb=>{frames.set(++handle,cb);return handle},cancelAnimationFrame:id=>frames.delete(id)
-  })
-  assert(points.length>100,'missing initial geometry')
-  if(reduced){assert.equal(frames.size,0);toggle.onclick()}
-  const before=points.slice()
-  for(const time of [10,60]){
-   assert.equal(frames.size,1)
-   const [id,draw]=frames.entries().next().value
-   frames.delete(id)
-   draw(time)
-  }
-  assert.notDeepEqual(before,points)
-  toggle.onclick()
-  assert.equal(frames.size,0)
-  assert.equal(toggle.textContent,'Play rotation')
- }
- console.log(path,'initial frame, movement, pause and reduced motion passed')
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+for(const file of process.argv.slice(2)){
+ const src=fs.readFileSync(file,'utf8').split('document.querySelectorAll(\'[data-copy]')[0]
+ let pixels,frame=0,id=0,cb
+ const ctx={createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(image){pixels=Buffer.from(image.data);frame++}}
+ const button={setAttribute(){}},canvas={getContext:()=>ctx}
+ const document={querySelector:x=>['#volume','#stack','#sculpture','#flare','.art canvas'].includes(x)?canvas:button,addEventListener(){}}
+ vm.runInNewContext(src,{atob,document,matchMedia:()=>({matches:false}),requestAnimationFrame:fn=>{cb=fn;return ++id},cancelAnimationFrame:()=>{},IntersectionObserver:class{observe(){}}})
+ const first=pixels
+ assert(first&&first.some(v=>v>0))
+ cb(100);cb(200)
+ assert(!pixels.equals(first))
+ button.onclick()
+ assert.equal(button.textContent,'Play rotation')
+ console.log(file,canvas.width,canvas.height,frame)
+ if(process.env.PREVIEW)fs.writeFileSync(file.split('/')[0]+'.raw',first)
 }

@@ -34,3 +34,5 @@ body.library{width:auto;margin:0;background-color:#100508;color:#fff5eb;font:16p
 .library .star-extra{font:inherit}
 .library .star-count{color:#ffad98}
 @media(max-width:740px){.library .hero3,.library .features{grid-template-columns:1fr}.library .hero3 h1{font-size:clamp(42px,11vw,72px)}.library figure{max-width:410px;justify-self:center}.library header{gap:12px}.library .star-extra{display:none}.library .features{margin-bottom:30px}.library .hero3{padding-top:44px}}
+
+#volume{object-fit:contain;filter:drop-shadow(0 24px 28px #52001070);touch-action:pan-y}
