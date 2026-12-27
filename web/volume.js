@@ -22,7 +22,7 @@
  const faces=[[0,1,3,2],[4,5,7,6],[0,2,6,4],[1,3,7,5],[0,4,5,1],[2,6,7,3]]
  function draw(){
    ctx.clearRect(0,0,720,640)
-   const yaw=.6+t*.3,pitch=-.43+.13*sin(t*.67)+tilt
+   const yaw=.6+t*.52,pitch=.43+.13*sin(t*.67)+tilt
    const cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch)
    const queue=[]
    for(const [x,y,z] of points){
@@ -69,4 +69,4 @@
  document.addEventListener('visibilitychange',sync)
  new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe(canvas)
  sync()
-})
+})();
