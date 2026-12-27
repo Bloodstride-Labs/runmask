@@ -41,6 +41,28 @@ console.log([...lib.overlap(a, b, 2, 3)]) // [1, 4]
 
 In a browser, import the adapter from the served `web` directory and call `await createRunmask()`. This loads the adjacent module. Each result owns its storage. Invalid arguments throw. Each call has a 128 MiB scratch limit in the adapter, including both inputs and output.
 
+## Column-first scan
+
+The scan is column-first. For the asymmetric mask below (height 2, width 3), the walk visits each column top to bottom before moving right:
+
+```text
+mask (rows):    1 0 0
+                1 1 0
+column walk:    1, 1, 0, 1, 0, 0
+counts:         [0, 2, 1, 1, 2]
+```
+
+The counts alternate background/foreground starting with background, so they read as 0 background, 2 foreground, 1 background, 1 foreground, then 2 background.
+
+If you flip every pixel, the walk becomes `0, 0, 1, 0, 1, 1`. It starts in the background, so the first count is now 2. Run this after the Node example.
+
+```js
+const inverted = Uint8Array.of(0,1,1, 0,0,1)
+const runs = lib.encode(inverted, 2, 3)
+console.log([...runs]) // [2, 1, 1, 2]
+console.log([...lib.decode(runs, 2, 3)]) // [0, 1, 1, 0, 0, 1]
+```
+
 ## Contract
 
 - The input is a contiguous row-major byte array of shape (height, width). Zero is background and every other value is foreground. The run walk goes **down each column** before moving right. Counts alternate starting with background. Only the initial count may be zero. Counts must sum exactly to the number of pixels.
