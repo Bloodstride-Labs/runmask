@@ -31,6 +31,9 @@ try {
       lib.area(right,h,w) + ' pixels in ' + right.length + ' alternating counts.'
   }
   for(const el of [get('amount'),get('shape')]) { el.disabled=false; el.oninput=paint }
+  const centerBtn = get('center')
+  centerBtn.disabled = false
+  centerBtn.onclick = () => { get('amount').value = '0'; paint() }
   paint()
 } catch {
   get('status').textContent='The module could not load. Serve the web directory over HTTP and reload.'
