@@ -1,4 +1,4 @@
-"""Build the Markdown and browser tables from one set of checked-in raw timings."""
+"""Build a standalone local report from one set of checked-in raw timings."""
 import json, math, statistics
 from pathlib import Path
 
@@ -48,24 +48,6 @@ The comparison uses native code via Python.
 [Raw timings](bench/results.json) · [Runner](bench/compare.py)
 
 After the native build, install the comparison dependencies with `python -m pip install {DEPENDENCIES}`.
-Run `python bench/compare.py` and `python bench/report.py` from the repository root to regenerate both tables.
+Run `python bench/compare.py` and `python bench/report.py` from the repository root to regenerate the local report.
 """
-html = f"""<section class="bench" id="benchmarks" aria-labelledby="bench-heading">
-    <h2 id="bench-heading">Competitor comparison</h2>
-    <p>Median / p95 in microseconds. The lowest median in each row is highlighted.</p>
-    <div class="scroll" role="region" tabindex="0" aria-label="Native results in microseconds">
-      <table><thead><tr><th scope="col">Workload</th>{''.join('<th scope="col">'+name+'</th>' for name in columns)}</tr></thead>
-      <tbody>{rows}</tbody></table>
-    </div>
-    <p>{TEXT}</p>
-    <p class="meta">{machine}. Native calls via Python, 101 samples per method. Includes allocation. The interactive demo above uses WebAssembly.</p>
-    <a href="{sources}">Method and raw samples ↗</a>
-  </section>"""
-def replace(file, start, end, text):
-    path = ROOT/file
-    s = path.read_text(encoding="utf8")
-    a,b = s.index(start)+len(start),s.index(end)
-    assert b >= a
-    path.write_text(s[:a]+"\n"+text.rstrip()+"\n"+s[b:], encoding="utf8", newline="\n")
-replace("README.md","<!-- comparisons -->","<!-- /comparisons -->",md)
-replace("web/index.html","<!-- comparisons -->","<!-- /comparisons -->",html)
+(ROOT / "bench/REPORT.md").write_text(md.replace("(bench/", "("), encoding="utf8", newline="\n")

@@ -12,8 +12,7 @@ jobs:
         run: |
           node tests/check.mjs
           node --check web/demo.mjs
-          python3 bench/report.py
-          git diff --exit-code -- README.md web/index.html
+          node --check web/inspector.mjs
       - name: Install the pinned Blood toolchain
         run: |
           mkdir -p "$RUNNER_TEMP/blood"
@@ -35,4 +34,7 @@ jobs:
           git diff --exit-code -- runmask.h
           clang -Wall -Wextra -Werror -I. examples/basic.c ./runmask.so -o /tmp/runmask-example
           LD_LIBRARY_PATH="$PWD" /tmp/runmask-example
+          python3 -m venv "$RUNNER_TEMP/interop"
+          "$RUNNER_TEMP/interop/bin/python" -m pip install numpy pycocotools
+          "$RUNNER_TEMP/interop/bin/python" tests/interop.py
           node tests/check.mjs
