@@ -68,6 +68,31 @@ node tests/check.mjs
 
 On Windows, replace the shared library output suffix with `.dll`, link with `clang -I. examples/basic.c runmask.lib -o basic.exe` and run `.\basic.exe`. C slice lengths count elements. Use distinct, non-overlapping output buffers and follow the generated header's aliasing contract.
 
+<!-- comparisons -->
+## Competitor comparison
+
+Median / p95 in microseconds. Lower is better. Intel Core i5-13420H · Windows 11 · Python 3.12.15 · numpy 2.5.5 · pycocotools 2.0.11 · ultrafast-pycocotools 0.1.20.
+
+| Workload | Runmask | pycocotools | ultrafast-pycocotools | NumPy |
+|---|---:|---:|---:|---:|
+| Disk · raw | 2,366.2 / 2,782.5 | 2,752.8 / 3,500.0 | 1,312.2 / 1,729.4 | 950.3 / 1,170.6 |
+| Disk · prepared | 50.6 / 72.6 | 127.8 / 185.5 | 36.6 / 60.5 | 897.3 / 1,072.9 |
+| Noise · raw | 12,993.7 / 14,611.1 | 24,556.2 / 26,293.2 | 9,380.4 / 11,061.1 | 1,100.6 / 1,354.4 |
+| Noise · prepared | 4,591.6 / 5,030.0 | 10,668.0 / 11,686.3 | 4,028.2 / 4,441.8 | 1,095.5 / 1,292.3 |
+
+IoU for two 512 × 512 masks with a shifted disk or seeded noise. Raw includes encoding both row-major masks. Prepared reuses the encoded pair. Runmask uses uncompressed counts, while pycocotools and the Rust ultrafast-pycocotools library use their own compressed format. NumPy keeps dense masks in both cases. NumPy led the raw and noisy cases. The Rust library led on the prepared disk.
+
+Each method ran six warmups and 101 timed calls in shuffled order. The driver checks each
+result after timing. Measurements include Python calls and output allocation. The host
+was shared and the figures are workload-specific. The browser demo uses WebAssembly.
+The comparison uses native code via Python.
+
+[Raw timings](bench/results.json) · [Runner](bench/compare.py)
+
+After the native build, install the comparison dependencies with `python -m pip install numpy==2.5.5 pycocotools==2.0.11 ultrafast-pycocotools==0.1.20`.
+Run `python bench/compare.py` and `python bench/report.py` from the repository root to regenerate both tables.
+<!-- /comparisons -->
+
 ## Measurement
 
 Run `node tests/bench.mjs`. It prints host details, raw samples, median and p95 in milliseconds for encoding a 512 × 512 checkerboard, decoding and comparing a stream with itself. The 51 timed calls per case include adapter copies and allocation. Initialization, input generation and ten warmups are excluded. Compare like workloads on the same host. These figures describe the local setup only.
