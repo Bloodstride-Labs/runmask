@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runmask · Run-length masks · Bloodstride Labs</title>
+<meta name="description" content="Encode two binary masks and measure overlap from column-first runs.">
+<base href="./">
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./lab.css">
+<script type="module" src="./demo.mjs"></script>
+</head>
+<body>
+<header><a href="https://bloodstride-labs.vercel.app/">← Bloodstride Labs</a><a href="https://github.com/Bloodstride-Labs/runmask">GitHub ↗</a></header>
+<main>
+  <div class="title"><img src="./mark.svg" width="60" height="60" alt=""><h1>Runmask</h1></div>
+  <p>Move the second mask to see how many pixels the two shapes share. Blood measures the overlap directly from the runs.</p>
+  <section aria-label="Interactive example">
+    <div class="figure"><canvas width="1080" height="360" aria-label="First mask in orange, second in red, shared pixels in cream"></canvas></div>
+    <div class="controls">
+      <label for="amount">Horizontal offset</label><output id="value" for="amount"></output>
+      <input id="amount" type="range" min="-43" max="43" value="15" disabled>
+      <label><input id="shape" type="checkbox" disabled> Use a ring for the second mask</label>
+    </div>
+    <dl><div><dt>Intersection</dt><dd id="m0">—</dd></div><div><dt>Union</dt><dd id="m1">—</dd></div><div><dt>IoU</dt><dd id="m2">—</dd></div></dl>
+  </section>
+  <p role="status" id="status">Loading the Blood WebAssembly module…</p>
+  <footer><a href="https://github.com/Bloodstride-Labs/runmask#readme">Read the API ↗</a><a href="https://bloodstride-labs.vercel.app/contribute?project=runmask">Start contributing →</a></footer>
+</main>
+</body>
+</html>

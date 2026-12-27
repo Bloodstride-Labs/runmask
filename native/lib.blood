@@ -1,0 +1,99 @@
+namespace runmask
+
+// Leave space for an initial zero count even on an alternating image.
+priv const MAX_PIXELS: u64 = 2147483646
+
+priv fn size(height: u32, width: u32) -> u64 {
+    let pixels = height.to_u64() * width.to_u64()
+    if pixels > MAX_PIXELS { 0 } else { pixels }
+}
+
+// Input rows are contiguous. The RLE walk goes down each column first.
+@export("rm_encode")
+pub fn encode(mask: [u8], height: u32, width: u32, mut counts: [u32]) -> i32 {
+    let n = size(height, width)
+    if n == 0 || mask.len != n || counts.len < n + 1 { return -1 }
+    let k: u64 = 0
+    let len: u32 = 0
+    let active = false
+    for x in 0..width.to_u64() {
+        for y in 0..height.to_u64() {
+            let on = mask[y * width.to_u64() + x] != 0
+            if active != on {
+                counts[k] = len
+                k += 1
+                len = 0
+                active = on
+            }
+            len += 1
+        }
+    }
+    counts[k] = len
+    (k + 1).to_i32()
+}
+
+// Canonical streams may start with a zero run but never contain later zeros.
+@export("rm_area")
+pub fn area(counts: [u32], height: u32, width: u32) -> i32 {
+    let n = size(height, width)
+    if n == 0 || counts.len == 0 || counts.len > n + 1 { return -1 }
+    let total: u64 = 0
+    let hits: u64 = 0
+    for k in 0..counts.len {
+        let len = counts[k].to_u64()
+        if k > 0 && len == 0 { return -1 }
+        total += len
+        if total > n { return -1 }
+        if k % 2 == 1 { hits += len }
+    }
+    if total == n { hits.to_i32() } else { -1 }
+}
+
+@export("rm_decode")
+pub fn decode(counts: [u32], height: u32, width: u32, mut mask: [u8]) -> i32 {
+    if mask.len != size(height, width) || area(counts, height, width) < 0 { return -1 }
+    let k: u64 = 0
+    let left = counts[0]
+    for x in 0..width.to_u64() {
+        for y in 0..height.to_u64() {
+            if left == 0 {
+                k += 1
+                left = counts[k]
+            }
+            mask[y * width.to_u64() + x] = (k % 2).to_u8()
+            left -= 1
+        }
+    }
+    1
+}
+
+// Merge runs by their exclusive end positions without allocating a pixel array.
+@export("rm_overlap")
+pub fn overlap(a: [u32], b: [u32], height: u32, width: u32, mut out: [u32]) -> i32 {
+    let n = size(height, width)
+    if out.len < 2 || area(a, height, width) < 0 || area(b, height, width) < 0 { return -1 }
+    let i: u64 = 0
+    let j: u64 = 0
+    let end_a = a[0].to_u64()
+    let end_b = b[0].to_u64()
+    let pos: u64 = 0
+    let both: u64 = 0
+    let either: u64 = 0
+    while pos < n {
+        if pos == end_a {
+            i += 1
+            end_a += a[i].to_u64()
+        }
+        if pos == end_b {
+            j += 1
+            end_b += b[j].to_u64()
+        }
+        let stop = std.num.min(end_a, end_b)
+        if i % 2 == 1 && j % 2 == 1 { both += stop - pos }
+        if i % 2 == 1 || j % 2 == 1 { either += stop - pos }
+        pos = stop
+    }
+    out[0] = both.to_u32()
+    out[1] = either.to_u32()
+    1
+}
