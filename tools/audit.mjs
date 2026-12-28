@@ -51,3 +51,52 @@ export function summarize(pairs){
   })
   return {rows,total:score(rows),categories:Array.from(categories,([category,list])=>({category,...score(list)}))}
 }
+
+// Greedy maximum-IoU assignment within each category, ties by source order.
+export function matchObjects(images,{threshold=0.5,maxComparisons=100000}={}){
+  if(!Array.isArray(images)||!Number.isFinite(threshold)||threshold<=0||threshold>1||
+     !Number.isSafeInteger(maxComparisons)||maxComparisons<1)throw RangeError('Invalid matching options')
+  const ids=new Set()
+  let compared=0
+  const valid=id=>(typeof id==='string'&&id.length>0)||Number.isSafeInteger(id)
+  return images.map(({id,size,references,predictions})=>{
+    if(!valid(id)||ids.has(id)||!Array.isArray(size)||size.length!==2||
+       !Array.from(size).every(n=>Number.isInteger(n)&&n>0)||size[0]*size[1]>8000000)
+      throw RangeError('Invalid image ID or size')
+    ids.add(id)
+    function parse(items){
+      if(!Array.isArray(items)||items.length>10000)throw RangeError('Invalid annotation batch')
+      const seen=new Set()
+      return Array.from(items,({id,category,counts})=>{
+        if(!valid(id)||!valid(category)||seen.has(id))throw Error('Invalid or duplicate annotation ID')
+        seen.add(id)
+        if(typeof counts==='string')counts=api.expand(counts,...size)
+        else{
+          if(!Array.isArray(counts)||!Array.from(counts).every(n=>Number.isInteger(n)&&n>=0&&n<=size[0]*size[1]))
+            throw TypeError('Invalid counts')
+          counts=Uint32Array.from(counts)
+        }
+        api.area(counts,...size)
+        return {id,category,counts}
+      })
+    }
+    const left=parse(references),right=parse(predictions),groups=new Map(),candidates=[]
+    for(const b of right){
+      if(!groups.has(b.category))groups.set(b.category,[])
+      groups.get(b.category).push(b)
+    }
+    for(const a of left)for(const b of groups.get(a.category)??[]){
+      if(++compared>maxComparisons)throw RangeError('Comparison limit exceeded')
+      const [intersection,union]=api.overlap(a.counts,b.counts,...size)
+      if(union&&intersection/union>=threshold)candidates.push({reference:a.id,prediction:b.id,category:a.category,iou:intersection/union})
+    }
+    candidates.sort((a,b)=>b.iou-a.iou)
+    const usedA=new Set(),usedB=new Set(),matches=[]
+    for(const item of candidates){
+      if(usedA.has(item.reference)||usedB.has(item.prediction))continue
+      usedA.add(item.reference);usedB.add(item.prediction);matches.push(item)
+    }
+    return {id,matches,unmatchedReferences:left.filter(x=>!usedA.has(x.id)).map(x=>x.id),
+      unmatchedPredictions:right.filter(x=>!usedB.has(x.id)).map(x=>x.id)}
+  })
+}
