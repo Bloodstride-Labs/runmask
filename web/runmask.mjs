@@ -102,6 +102,20 @@ export async function createRunmask(source = new URL('./runmask.wasm', import.me
       return call(inputs,Uint32Array,Math.min(pixels+1,a.length+b.length),
         (args,p,n)=>e.rm_combine(...args,h,w,mode,p,n))
     },
+
+    confusion(reference,prediction,h,w){
+      const pixels=shape(h,w)
+      const [tp,union]=this.overlap(reference,prediction,h,w)
+      const truth=this.area(reference,h,w),detected=this.area(prediction,h,w)
+      const fp=detected-tp,fn=truth-tp,tn=pixels-union
+      return {tp,fp,fn,tn,precision:detected?tp/detected:null,recall:truth?tp/truth:null,
+        specificity:tn+fp?tn/(tn+fp):null,accuracy:(tp+tn)/pixels,
+        f1:truth+detected?2*tp/(truth+detected):null,iou:union?tp/union:null}
+    },
+    errors(reference,prediction,h,w){
+      return {falsePositives:this.combine(prediction,reference,h,w,'difference'),
+        falseNegatives:this.combine(reference,prediction,h,w,'difference')}
+    },
     overlap(a, b, h, w) {
       shape(h, w)
       return call([runs(a), runs(b)], Uint32Array, 2, (args, dst, cap) =>

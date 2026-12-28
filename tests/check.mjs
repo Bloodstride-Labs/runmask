@@ -23,6 +23,12 @@ for (let id=0; id<550; id++) {
   if (id < 2) a.fill(id)
   const x=rm.encode(a,h,w), y=rm.encode(b,h,w)
   assert.deepEqual(x,counts(a,h,w))
+  const cm=rm.confusion(x,y,h,w),err=rm.errors(x,y,h,w)
+  assert.equal(cm.tp+cm.fp+cm.fn+cm.tn,h*w)
+  assert.equal(cm.fp,a.filter((v,i)=>!v&&b[i]).length)
+  assert.equal(cm.fn,a.filter((v,i)=>v&&!b[i]).length)
+  assert.equal(rm.area(err.falsePositives,h,w),cm.fp)
+  assert.equal(rm.area(err.falseNegatives,h,w),cm.fn)
   for(const [op,fn] of [['union',(p,q)=>p||q],['intersection',(p,q)=>p&&q],
       ['difference',(p,q)=>p&&!q],['xor',(p,q)=>!!p!==!!q]]){
     const expected=a.map((p,i)=>Number(!!fn(p,b[i])))
