@@ -11,6 +11,18 @@ Read COCO segmentation masks, convert between pixels and runs, and measure area,
 
 [COCO format guide](docs/COCO.md) · [Decode JSON interactively](https://runmask.vercel.app/#codec) · [C example](examples/basic.c)
 
+## Audit COCO runs and compare prediction masks by image
+
+Compare matching binary annotations without decoding full bitmaps. Report area, bounds, intersection, union, IoU and Dice for each named pair. Accept compressed COCO strings or explicit run arrays.
+
+~~~sh
+node tools/audit.mjs examples/input.json
+~~~
+
+Run from the repository root with Node.js 22 or newer. The result goes to standard output. Redirect it to a new file to use it in another tool. The command accepts regular files up to 8 MiB. Supply up to 10,000 pairs with a unique string id, size [height,width], reference and prediction counts in COCO column order. Each mask may contain up to eight million pixels. Two empty masks produce null scores. Malformed records stop the report.
+
+Import the named function `run` from `./tools/audit.mjs` for programmatic use. See [the workflow tests](tests/workflow.mjs) for input and output examples.
+
 ## Try it
 
 [Download the source](https://github.com/Bloodstride-Labs/runmask/archive/refs/heads/main.zip) or clone the repository. The WebAssembly build comes with a dependency-free JavaScript adapter. Both the native library and WebAssembly use the same Blood kernel.
