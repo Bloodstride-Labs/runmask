@@ -16,6 +16,8 @@ jobs:
           persist-credentials: false
       - name: Exercise rendered geometry and animation controls
         run: node tests/motion.cjs web/volume.js
+      - name: Test the file workflow with the bundled Blood module
+        run: node tests/workflow.mjs
       - name: Validate browser assets and prepare a static preview
         shell: bash
         run: |
