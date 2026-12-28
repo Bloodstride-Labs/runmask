@@ -1,0 +1,26 @@
+{
+  "name": "@bloodstride-labs/runmask",
+  "version": "0.2.0-rc.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:Bloodstride-Labs/runmask",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./node.mjs",
+    "./workflow": "./tools/audit.mjs",
+    "./kernel.wasm": "./web/runmask.wasm",
+    "./browser": "./web/runmask.mjs"
+  },
+  "files": [
+    "web/runmask.wasm",
+    "tools/audit.mjs",
+    "node.mjs",
+    "LICENSE",
+    "README.md",
+    "web/workbench/bridge.mjs",
+    "web/runmask.mjs"
+  ]
+}
