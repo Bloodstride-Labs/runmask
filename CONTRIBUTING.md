@@ -9,3 +9,7 @@ Pick a [good first issue](https://github.com/Bloodstride-Labs/runmask/labels/goo
 5. Link the issue in the PR. Include commands and results, and explain any checks you could not run. For performance work include the machine, workload, raw samples and a correctness check.
 
 For a possible vulnerability, use GitHub's private vulnerability reporting option if enabled. Otherwise contact the maintainer privately through [their profile](https://github.com/harshitgupta31415) before posting technical details.
+
+## Pull request requirements
+
+Use the [PR template](.github/pull_request_template.md) for every change. Include verification results and an explicit AI disclosure even when no AI was used. See the [submission rules](AGENTS.md#pull-requests).
