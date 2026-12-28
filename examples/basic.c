@@ -25,5 +25,8 @@ int main(void) {
     assert(rm_combine(runs,n,copy,n,2,3,0,merged,7)==n);
     uint32_t clipped[5];
     assert(rm_crop(runs,n,2,3,2,0,1,2,clipped,5)==1 && clipped[0]==2);
+    uint32_t pasted[12];
+    int32_t padded=rm_paste(runs,n,2,3,1,1,4,5,pasted,12);
+    assert(padded>0 && rm_area(pasted,padded,4,5)==3);
     return 0;
 }

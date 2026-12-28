@@ -288,3 +288,48 @@ pub fn crop(src: [u32], height: u32, width: u32, left: u32, top: u32,
     }
     used.to_i32()
 }
+
+// Map foreground spans into the destination. Only runs crossing a padded
+// column edge need splitting. The initial zero background run is canonical.
+@export("rm_paste")
+pub fn paste(src: [u32], height: u32, width: u32, left: u32, top: u32,
+             canvas_h: u32, canvas_w: u32, mut dst: [u32]) -> i32 {
+    let total=size(canvas_h,canvas_w)
+    let h=height.to_u64()
+    let ch=canvas_h.to_u64()
+    let x=left.to_u64()
+    let y=top.to_u64()
+    if total==0 || x+width.to_u64()>canvas_w.to_u64() || y+h>ch ||
+       area(src,height,width)<0 { return -1 }
+    let used: u64=0
+    for pass in 0..2 {
+        used=0
+        let pos: u64=0
+        let prior: u64=0
+        for i in 0..src.len {
+            let end=pos+src[i].to_u64()
+            if i%2==1 {
+                while pos<end {
+                    let row=pos%h
+                    let len=if h==ch { end-pos } else { std.num.min(h-row,end-pos) }
+                    let start=(x+pos/h)*ch+y+row
+                    if pass==1 {
+                        dst[used]=(start-prior).to_u32()
+                        dst[used+1]=len.to_u32()
+                    }
+                    used+=2
+                    prior=start+len
+                    pos+=len
+                }
+            }
+            pos=end
+        }
+        if prior<total {
+            if pass==1 { dst[used]=(total-prior).to_u32() }
+            used+=1
+        }
+        if dst.len==0 { return used.to_i32() }
+        if dst.len<used { return -2 }
+    }
+    used.to_i32()
+}

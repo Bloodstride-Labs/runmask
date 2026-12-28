@@ -168,3 +168,7 @@ Call `api.confusion(reference,prediction,height,width)` for TP, FP, FN, TN, prec
 ## Crop a mask without allocating an image
 
 `api.crop(runs,h,w,left,top,width,height)` returns canonical COCO runs for a nonempty rectangle entirely inside the original mask. Coordinates are zero-based and the right and bottom edges are excluded. Pass compressed strings through expand first. The Blood kernel transforms cumulative run boundaries into the cropped coordinate system and joins adjacent runs. Its work scales with input runs, even for large uniform images. Native rm_crop measures the output for zero capacity and rejects invalid input or a short destination before writing. Use separate input and output buffers.
+
+## Restore a cropped detection to a larger frame
+
+Call `api.paste(runs,h,w,left,top,canvasHeight,canvasWidth)` for a new zero-background canvas. Coordinates are integral and the source rectangle must fit completely. The output uses canonical COCO column order. Use combine with union to overlay the result on an existing frame. Blood visits source runs and splits foreground spans only at padded column boundaries. Native rm_paste returns the required length for zero output capacity and leaves undersized buffers untouched.
