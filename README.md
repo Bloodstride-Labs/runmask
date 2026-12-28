@@ -11,6 +11,13 @@ Read COCO segmentation masks, convert between pixels and runs, and measure area,
 
 [COCO format guide](docs/COCO.md) · [Decode JSON interactively](https://runmask.vercel.app/#codec) · [C example](examples/basic.c)
 
+
+**[Open the workbench · Audit segmentation quality](https://runmask.vercel.app/workbench/)**
+
+Find the weakest mask pairs and compare pixel-weighted overlap with per-image scores. Export the full audit, including pairs with no foreground. Use a JSON array with a unique id, size [height, width], reference and prediction. Counts can be COCO strings or arrays. Empty pairs are excluded from the mean. Limit 1 MiB.
+
+For a local preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory web` from this checkout and open [the local workbench](http://127.0.0.1:8000/workbench/). Run `node tests/workbench.mjs` to exercise the sample and error cases.
+
 ## Audit COCO runs and compare prediction masks by image
 
 Compare matching binary annotations without decoding full bitmaps. Report area, bounds, intersection, union, IoU and Dice for each named pair. Accept compressed COCO strings or explicit run arrays.
