@@ -160,3 +160,7 @@ The Blood kernel computes IoU within a category. Greedy matching prefers higher 
 ## Combine compressed regions
 
 Use `api.combine(a,b,height,width,'union')` with canonical Uint32Array runs. Operations are union, intersection, difference (left minus right), and xor. Use expand first for compressed COCO strings. The Blood kernel walks the two run streams directly, including the optional initial zero run, and coalesces adjacent spans. Native rm_combine takes modes 0–3 in that order. Zero destination capacity measures the required run count. Invalid runs return −1 and a short output returns −2 before any write.
+
+## Diagnose segmentation errors
+
+Call `api.confusion(reference,prediction,height,width)` for TP, FP, FN, TN, precision, recall, specificity, accuracy, F1 and IoU. Undefined ratios are null. An empty reference and prediction have accuracy one and undefined IoU. Call `api.errors(reference,prediction,height,width)` to get canonical run streams for the false positives and false negatives. Both operations use the native Blood run kernels without expanding images.
