@@ -148,3 +148,9 @@ The workflow subpath exports run for the file workflow. Use `python tests/packag
 ## Dataset audit
 
 Import summarize from tools/audit.mjs or the package workflow subpath. Pass one uniquely identified pair per image and category. Use a string category, or omit it to group the pair under uncategorized. An omitted prediction is background. Two empty masks contribute no IoU score. The result contains every row, per-category counts and totals. Micro IoU divides summed intersections by summed unions. Macro IoU averages nonempty pair scores. An all-empty category reports null for both.
+
+## Match instance masks by category
+
+Import matchObjects from tools/audit.mjs or the workflow export. Pass a list of images such as `[{id:1,size:[2,2],references:[{id:4,category:'car',counts:[0,1,3]}],predictions:[]}]`. Counts may be compressed COCO strings or ordinary arrays. IDs must be unique per side and image. Results contain matches and both sets of unmatched IDs.
+
+The Blood kernel computes IoU within a category. Greedy matching prefers higher IoU, then original reference and prediction order. The default threshold is inclusive at 0.5. Empty unions never match. The default limit is 100,000 comparisons per call. This assignment rule does not calculate COCO average precision.
