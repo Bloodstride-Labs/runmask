@@ -23,5 +23,7 @@ int main(void) {
     puts("Runmask C ABI passed");
     uint32_t merged[7];
     assert(rm_combine(runs,n,copy,n,2,3,0,merged,7)==n);
+    uint32_t clipped[5];
+    assert(rm_crop(runs,n,2,3,2,0,1,2,clipped,5)==1 && clipped[0]==2);
     return 0;
 }

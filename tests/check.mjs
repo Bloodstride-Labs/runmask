@@ -23,6 +23,11 @@ for (let id=0; id<550; id++) {
   if (id < 2) a.fill(id)
   const x=rm.encode(a,h,w), y=rm.encode(b,h,w)
   assert.deepEqual(x,counts(a,h,w))
+  const left=id%w,top=Math.floor(id/3)%h
+  const width=1+id%(w-left),height=1+id%(h-top)
+  const clipped=Uint8Array.from({length:width*height},(_,j)=>a[(top+Math.floor(j/width))*w+left+j%width])
+  assert.deepEqual(rm.crop(x,h,w,left,top,width,height),counts(clipped,height,width))
+  assert.deepEqual(rm.crop(x,h,w,0,0,w,h),x)
   const cm=rm.confusion(x,y,h,w),err=rm.errors(x,y,h,w)
   assert.equal(cm.tp+cm.fp+cm.fn+cm.tn,h*w)
   assert.equal(cm.fp,a.filter((v,i)=>!v&&b[i]).length)
@@ -71,3 +76,7 @@ for(const n of [1,15,16,31,32,512,65537,2147483646]){
   assert.deepEqual([...rm.bounds(Uint32Array.of(n),1,n)],[0,0,0,0])
 }
 console.log('COCO strings, signed deltas, malformed runs, extreme sizes and exact boxes passed')
+
+assert.throws(()=>rm.crop(Uint32Array.of(4),2,2,1,0,2,2))
+assert.throws(()=>rm.crop(Uint32Array.of(4),2,2,0,0,0,1))
+assert.deepEqual([...rm.crop(Uint32Array.of(0,2000000000),100000,20000,17,42,2,3)],[0,6])

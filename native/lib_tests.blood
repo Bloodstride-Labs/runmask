@@ -71,3 +71,12 @@ test "set operations preflight output and coalesce runs" {
     assert combine(a,b,2,2,0,mut out)==2 && out[0]==0 && out[1]==4
     assert combine(a,b,2,2,1,mut out)==1 && out[0]==4
 }
+
+test "crop removes empty columns and preserves sentinels" {
+    let src: Vec<u32> = [0,2,2,2]
+    let out=Vec.filled<u32>(4,77)
+    assert crop(src,2,3,1,0,2,2,mut out[0..1])==-2 && out[0]==77
+    assert crop(src,2,3,2,0,2,2,mut out)==-1 && out[0]==77
+    assert crop(src,2,3,1,0,2,2,mut out)==2 && out[0]==2 && out[1]==2
+    assert crop(src,2,3,1,0,1,2,mut out)==1 && out[0]==2
+}
