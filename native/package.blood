@@ -1,5 +1,5 @@
 Package {
     name: "runmask"
     version: "0.2.0"
-    ffi: Ffi { symbols: ["rm_encode", "rm_decode", "rm_area", "rm_overlap", "rm_bounds", "rm_compress", "rm_expand"] }
+    ffi: Ffi { symbols: ["rm_encode", "rm_decode", "rm_area", "rm_overlap", "rm_bounds", "rm_compress", "rm_expand", "rm_combine"] }
 }
