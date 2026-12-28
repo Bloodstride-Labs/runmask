@@ -94,6 +94,20 @@ export async function createRunmask(source = new URL('./runmask.wasm', import.me
         return used > 0 ? used : -1
       })
     },
+    paste(counts,h,w,left,top,canvasHeight,canvasWidth){
+      shape(h,w);shape(canvasHeight,canvasWidth)
+      if(![left,top].every(Number.isSafeInteger)||left<0||top<0||
+         left+w>canvasWidth||top+h>canvasHeight)throw RangeError('Invalid canvas or offset')
+      const source=[runs(counts)]
+      let size
+      const place=(a,p,n)=>e.rm_paste(...a,h,w,left,top,canvasHeight,canvasWidth,p,n)
+      call(source,Uint32Array,0,(a,p)=>{
+        size=place(a,p,0)
+        if(size<=0)throw RangeError('Invalid source mask')
+        return 0
+      })
+      return call(source,Uint32Array,size,place)
+    },
     crop(counts,h,w,left,top,width,height){
       shape(h,w)
       if(![left,top,width,height].every(Number.isSafeInteger)||left<0||top<0||

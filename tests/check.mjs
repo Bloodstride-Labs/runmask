@@ -23,6 +23,12 @@ for (let id=0; id<550; id++) {
   if (id < 2) a.fill(id)
   const x=rm.encode(a,h,w), y=rm.encode(b,h,w)
   assert.deepEqual(x,counts(a,h,w))
+  const padded=new Uint8Array((h+2)*(w+3))
+  for(let r=0;r<h;r++)padded.set(a.subarray(r*w,r*w+w),(r+1)*(w+3)+2)
+  const placed=rm.paste(x,h,w,2,1,h+2,w+3)
+  assert.deepEqual(placed,counts(padded,h+2,w+3))
+  assert.deepEqual(rm.crop(placed,h+2,w+3,2,1,w,h),x)
+  assert.deepEqual(rm.paste(x,h,w,0,0,h,w),x)
   const left=id%w,top=Math.floor(id/3)%h
   const width=1+id%(w-left),height=1+id%(h-top)
   const clipped=Uint8Array.from({length:width*height},(_,j)=>a[(top+Math.floor(j/width))*w+left+j%width])
@@ -80,3 +86,6 @@ console.log('COCO strings, signed deltas, malformed runs, extreme sizes and exac
 assert.throws(()=>rm.crop(Uint32Array.of(4),2,2,1,0,2,2))
 assert.throws(()=>rm.crop(Uint32Array.of(4),2,2,0,0,0,1))
 assert.deepEqual([...rm.crop(Uint32Array.of(0,2000000000),100000,20000,17,42,2,3)],[0,6])
+
+assert.throws(()=>rm.paste(Uint32Array.of(4),2,2,1,0,2,2))
+assert.deepEqual([...rm.paste(Uint32Array.of(0,1),1,1,19999,99999,100000,20000)],[1999999999,1])
