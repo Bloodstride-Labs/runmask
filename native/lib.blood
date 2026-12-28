@@ -241,3 +241,50 @@ pub fn combine(a: [u32], b: [u32], height: u32, width: u32, op: u32, mut dst: [u
     }
     used.to_i32()
 }
+
+// Count selected pixels among the first p elements of a column-major image.
+priv fn prefix(p: u64, h: u64, x: u64, y: u64, w: u64, rows: u64) -> u64 {
+    let col = p/h
+    if col<x { return 0 }
+    if col>=x+w { return w*rows }
+    let r = p%h
+    let used: u64 = if r>y { std.num.min(rows,r-y) } else { 0 }
+    (col-x)*rows + used
+}
+
+// Transform run boundaries through the crop. Removed spans can join equal bits.
+@export("rm_crop")
+pub fn crop(src: [u32], height: u32, width: u32, left: u32, top: u32,
+            cols: u32, rows: u32, mut dst: [u32]) -> i32 {
+    let x = left.to_u64()
+    let y = top.to_u64()
+    let h = height.to_u64()
+    let w = cols.to_u64()
+    let rh = rows.to_u64()
+    if w==0 || rh==0 || x+w>width.to_u64() || y+rh>h || area(src,height,width)<0 { return -1 }
+    let used: u64 = 0
+    for pass in 0..2 {
+        let pos: u64 = 0
+        let prior: u64 = 0
+        let on = false
+        used = 1
+        if pass==1 { dst[0]=0 }
+        for i in 0..src.len {
+            pos+=src[i].to_u64()
+            let stop=prefix(pos,h,x,y,w,rh)
+            if stop>prior {
+                let bit=i%2==1
+                if bit!=on {
+                    on=bit
+                    used+=1
+                    if pass==1 { dst[used-1]=0 }
+                }
+                if pass==1 { dst[used-1]+=(stop-prior).to_u32() }
+                prior=stop
+            }
+        }
+        if dst.len==0 { return used.to_i32() }
+        if dst.len<used { return -2 }
+    }
+    used.to_i32()
+}

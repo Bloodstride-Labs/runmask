@@ -164,3 +164,7 @@ Use `api.combine(a,b,height,width,'union')` with canonical Uint32Array runs. Ope
 ## Diagnose segmentation errors
 
 Call `api.confusion(reference,prediction,height,width)` for TP, FP, FN, TN, precision, recall, specificity, accuracy, F1 and IoU. Undefined ratios are null. An empty reference and prediction have accuracy one and undefined IoU. Call `api.errors(reference,prediction,height,width)` to get canonical run streams for the false positives and false negatives. Both operations use the native Blood run kernels without expanding images.
+
+## Crop a mask without allocating an image
+
+`api.crop(runs,h,w,left,top,width,height)` returns canonical COCO runs for a nonempty rectangle entirely inside the original mask. Coordinates are zero-based and the right and bottom edges are excluded. Pass compressed strings through expand first. The Blood kernel transforms cumulative run boundaries into the cropped coordinate system and joins adjacent runs. Its work scales with input runs, even for large uniform images. Native rm_crop measures the output for zero capacity and rejects invalid input or a short destination before writing. Use separate input and output buffers.

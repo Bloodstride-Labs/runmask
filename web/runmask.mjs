@@ -94,6 +94,13 @@ export async function createRunmask(source = new URL('./runmask.wasm', import.me
         return used > 0 ? used : -1
       })
     },
+    crop(counts,h,w,left,top,width,height){
+      shape(h,w)
+      if(![left,top,width,height].every(Number.isSafeInteger)||left<0||top<0||
+         width<1||height<1||left+width>w||top+height>h)throw RangeError('Invalid crop bounds')
+      return call([runs(counts)],Uint32Array,Math.min(counts.length+1,width*height+1),
+        (a,p,n)=>e.rm_crop(...a,h,w,left,top,width,height,p,n))
+    },
     combine(a,b,h,w,operation='union') {
       const pixels=shape(h,w)
       const mode=['union','intersection','difference','xor'].indexOf(operation)
