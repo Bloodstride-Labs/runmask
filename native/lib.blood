@@ -203,3 +203,41 @@ pub fn expand(src: [u8], height: u32, width: u32, mut dst: [u32]) -> i32 {
     }
     count.to_i32()
 }
+
+// Merge canonical COCO runs without materializing the pixel grid.
+@export("rm_combine")
+pub fn combine(a: [u32], b: [u32], height: u32, width: u32, op: u32, mut dst: [u32]) -> i32 {
+    if op>3 || area(a,height,width)<0 || area(b,height,width)<0 { return -1 }
+    let n = size(height,width)
+    let used: u64 = 0
+    for pass in 0..2 {
+        let i: u64 = 0
+        let j: u64 = 0
+        let stop_a = a[0].to_u64()
+        let stop_b = b[0].to_u64()
+        let pos: u64 = 0
+        let last = false
+        used = 1
+        if pass==1 { dst[0]=0 }
+        while pos<n {
+            if pos==stop_a { i+=1
+                stop_a+=a[i].to_u64() }
+            if pos==stop_b { j+=1
+                stop_b+=b[j].to_u64() }
+            let stop = std.num.min(stop_a,stop_b)
+            let x = i%2==1
+            let y = j%2==1
+            let on = if op==0 { x||y } else if op==1 { x&&y } else if op==2 { x&&!y } else { x!=y }
+            if on!=last {
+                last=on
+                used+=1
+                if pass==1 { dst[used-1]=0 }
+            }
+            if pass==1 { dst[used-1]+=(stop-pos).to_u32() }
+            pos=stop
+        }
+        if dst.len==0 { return used.to_i32() }
+        if dst.len<used { return -2 }
+    }
+    used.to_i32()
+}

@@ -156,3 +156,7 @@ Import summarize from tools/audit.mjs or the package workflow subpath. Pass one 
 Import matchObjects from tools/audit.mjs or the workflow export. Pass a list of images such as `[{id:1,size:[2,2],references:[{id:4,category:'car',counts:[0,1,3]}],predictions:[]}]`. Counts may be compressed COCO strings or ordinary arrays. IDs must be unique per side and image. Results contain matches and both sets of unmatched IDs.
 
 The Blood kernel computes IoU within a category. Greedy matching prefers higher IoU, then original reference and prediction order. The default threshold is inclusive at 0.5. Empty unions never match. The default limit is 100,000 comparisons per call. This assignment rule does not calculate COCO average precision.
+
+## Combine compressed regions
+
+Use `api.combine(a,b,height,width,'union')` with canonical Uint32Array runs. Operations are union, intersection, difference (left minus right), and xor. Use expand first for compressed COCO strings. The Blood kernel walks the two run streams directly, including the optional initial zero run, and coalesces adjacent spans. Native rm_combine takes modes 0–3 in that order. Zero destination capacity measures the required run count. Invalid runs return −1 and a short output returns −2 before any write.

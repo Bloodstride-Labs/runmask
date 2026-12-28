@@ -21,5 +21,7 @@ int main(void) {
     assert(rm_bounds(copy, n, 2, 3, rect, 4) == 1);
     assert(rect[0] == 0 && rect[1] == 0 && rect[2] == 2 && rect[3] == 2);
     puts("Runmask C ABI passed");
+    uint32_t merged[7];
+    assert(rm_combine(runs,n,copy,n,2,3,0,merged,7)==n);
     return 0;
 }

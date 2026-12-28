@@ -23,6 +23,11 @@ for (let id=0; id<550; id++) {
   if (id < 2) a.fill(id)
   const x=rm.encode(a,h,w), y=rm.encode(b,h,w)
   assert.deepEqual(x,counts(a,h,w))
+  for(const [op,fn] of [['union',(p,q)=>p||q],['intersection',(p,q)=>p&&q],
+      ['difference',(p,q)=>p&&!q],['xor',(p,q)=>!!p!==!!q]]){
+    const expected=a.map((p,i)=>Number(!!fn(p,b[i])))
+    assert.deepEqual(rm.combine(x,y,h,w,op),counts(expected,h,w))
+  }
   assert.deepEqual(rm.expand(rm.compress(x,h,w),h,w),x)
   const indices = [...a.keys()].filter(i=>a[i])
   const xs=indices.map(i=>i%w), ys=indices.map(i=>Math.floor(i/w))

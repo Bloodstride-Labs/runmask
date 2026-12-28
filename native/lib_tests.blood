@@ -62,3 +62,12 @@ test "short and truncated streams preserve output" {
     assert compress(runs, 2, 2, mut bytes) == -1
     assert bytes[0] == 9
 }
+
+test "set operations preflight output and coalesce runs" {
+    let a: Vec<u32> = [0,2,2]
+    let b: Vec<u32> = [2,2]
+    let out = Vec.filled<u32>(5,99)
+    assert combine(a,b,2,2,0,mut out[0..1])==-2 && out[0]==99
+    assert combine(a,b,2,2,0,mut out)==2 && out[0]==0 && out[1]==4
+    assert combine(a,b,2,2,1,mut out)==1 && out[0]==4
+}
