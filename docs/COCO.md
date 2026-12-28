@@ -29,6 +29,38 @@ console.log(JSON.stringify({size:[h,w],counts:rm.compress(runs,h,w)}))
 
 For an integer array, validate that every count is a nonnegative integer at most h × w **before** using Uint32Array.from. Typed arrays can silently wrap negative values or truncate fractions. The native decoder checks totals and rejects zero-length interior runs.
 
+## Compute IoU and Dice from overlap
+
+`overlap(a, b, height, width)` returns `[intersection, union]` directly from the run streams without decoding either mask. Both **IoU** and **Dice** follow from those two counts:
+
+- `IoU = intersection / union`
+- `Dice = (2 * intersection) / (intersection + union)`
+
+For two empty masks (`intersection = 0`, `union = 0`), `overlap` returns `[0, 0]`, leaving the empty-set convention to the caller. Guard against `union === 0` to avoid `0 / 0 = NaN` (for example, returning `0` or `1` depending on your evaluation convention).
+
+```js
+import { readFile } from 'node:fs/promises'
+import { createRunmask } from './web/runmask.mjs'
+
+const rm = await createRunmask(await readFile('./web/runmask.wasm'))
+
+function scoresFromOverlap(intersection, union, emptyScore = 0) {
+  if (union === 0) return { iou: emptyScore, dice: emptyScore }
+  return {
+    iou: intersection / union,
+    dice: (2 * intersection) / (intersection + union),
+  }
+}
+
+const a = rm.encode(Uint8Array.of(1, 0, 0, 0, 1, 0), 2, 3)
+const b = rm.encode(Uint8Array.of(0, 1, 0, 1, 1, 0), 2, 3)
+const [intersection, union] = rm.overlap(a, b, 2, 3) // [1, 4]
+console.log(scoresFromOverlap(intersection, union))      // { iou: 0.25, dice: 0.4 }
+
+const empty = rm.encode(new Uint8Array(6), 2, 3)
+console.log(scoresFromOverlap(...rm.overlap(empty, empty, 2, 3))) // { iou: 0, dice: 0 }
+```
+
 ## Layout and storage
 
 - Input pixels are row-major, one byte per pixel. The walk is column-first. Every nonzero byte becomes a foreground pixel. Decoding returns 0 and 1, so multiply by 255 if your display expects full intensity.
