@@ -1,5 +1,7 @@
 # Contributing to Runmask
 
+**Coding agents must read [AGENTS.md](AGENTS.md) before making changes or opening a pull request.**
+
 Pick a [good first issue](https://github.com/Bloodstride-Labs/runmask/labels/good%20first%20issue). Check the latest comments and describe your plan before starting. Questions and sample inputs are welcome in [Discussions](https://github.com/Bloodstride-Labs/runmask/discussions).
 
 1. Fork the repository and branch from `main`. Keep the change focused on one behavior.
@@ -12,4 +14,4 @@ For a possible vulnerability, use GitHub's private vulnerability reporting optio
 
 ## Pull request requirements
 
-Use the [PR template](.github/pull_request_template.md) and include verification results. All authors except harshitgupta31415 must declare AI use. If assisted, list the model names on a separate `Model:` line, describe their role and explain how you checked the result. Read the [submission rules](AGENTS.md#pull-requests).
+Use the [PR template](.github/pull_request_template.md) and include verification results. All authors except harshitgupta31415 must declare AI use. If assisted, list the model names on a separate `Model:` line, describe their role and explain how you checked the result.
