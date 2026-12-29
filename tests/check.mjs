@@ -60,3 +60,51 @@ for(const n of [1,15,16,31,32,512,65537,2147483646]){
   assert.deepEqual([...rm.bounds(Uint32Array.of(n),1,n)],[0,0,0,0])
 }
 console.log('COCO strings, signed deltas, malformed runs, extreme sizes and exact boxes passed')
+
+// Non-square dense mask: compress -> expand -> crop -> paste onto offset canvas
+{
+  const h = 5, w = 7
+  const mask = new Uint8Array(h * w)
+  const fg = [[1, 2], [1, 4], [2, 3], [3, 2], [3, 5]] // [row, col]
+  for (const [r, c] of fg) mask[r * w + c] = 1
+
+  const compressed = rm.compress(rm.encode(mask, h, w), h, w)
+  const expanded = rm.expand(compressed, h, w)
+  const [bx, by, bw, bh] = rm.bounds(expanded, h, w)
+  assert.deepEqual([bx, by, bw, bh], [2, 1, 4, 3])
+
+  const decoded = rm.decode(expanded, h, w)
+  const crop = new Uint8Array(bh * bw)
+  for (let r = 0; r < bh; r++) {
+    for (let c = 0; c < bw; c++) {
+      crop[r * bw + c] = decoded[(by + r) * w + (bx + c)]
+    }
+  }
+  assert.deepEqual([...rm.bounds(rm.encode(crop, bh, bw), bh, bw)], [0, 0, bw, bh])
+
+  const canvasH = 9, canvasW = 11, dstX = 3, dstY = 2
+  const restored = new Uint8Array(canvasH * canvasW)
+  for (let r = 0; r < bh; r++) {
+    for (let c = 0; c < bw; c++) {
+      restored[(dstY + r) * canvasW + (dstX + c)] = crop[r * bw + c]
+    }
+  }
+
+  const expected = new Uint8Array(canvasH * canvasW)
+  for (const [r, c] of fg) {
+    expected[(dstY + (r - by)) * canvasW + (dstX + (c - bx))] = 1
+  }
+  assert.deepEqual(restored, expected)
+  assert.deepEqual([...rm.bounds(rm.encode(restored, canvasH, canvasW), canvasH, canvasW)], [dstX, dstY, bw, bh])
+}
+
+// All-background non-square mask edge case
+{
+  const h = 5, w = 7
+  const empty = new Uint8Array(h * w)
+  const expanded = rm.expand(rm.compress(rm.encode(empty, h, w), h, w), h, w)
+  assert.deepEqual([...rm.bounds(expanded, h, w)], [0, 0, 0, 0])
+  assert.equal(rm.area(expanded, h, w), 0)
+  assert.deepEqual(rm.decode(expanded, h, w), empty)
+}
+console.log('Compressed crop restored onto offset canvas and all-background edge case passed')
