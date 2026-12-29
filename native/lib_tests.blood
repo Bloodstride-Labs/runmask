@@ -90,3 +90,23 @@ test "paste sizing and column gaps" {
     assert paste(a,2,2,0,1,4,2,mut buf)==5
     assert buf[0]==1 && buf[1]==2 && buf[2]==2 && buf[3]==2 && buf[4]==1
 }
+
+test "offset pairs validate every descriptor before writing" {
+    let counts: Vec<u32> = [0,4,0,4,0,4,0,4]
+    let meta: Vec<u32> = [2,2,0,0,2, 2,2,1,1,2, 2,2,0,0,2, 2,2,2,0,2]
+    let out = Vec.filled<u32>(4,55)
+    assert offset_batch(counts,meta,4,4,mut out[0..3]) == -2 && out[0] == 55
+    assert offset_batch(counts[0..7],meta,4,4,mut out) == -1 && out[0] == 55
+    assert offset_batch(counts,meta,4,3,mut out) == -1 && out[0] == 55
+    assert offset_batch(counts,meta,4,4,mut out) == 2
+    assert out[0] == 1 && out[1] == 7 && out[2] == 0 && out[3] == 8
+    assert offset_batch([],[],4,4,mut out) == 0
+}
+
+test "project a billion columns without a canvas allocation" {
+    let counts: Vec<u32> = [0,1000000000,0,1000000000]
+    let meta: Vec<u32> = [1,1000000000,0,0,2, 1,1000000000,1,0,2]
+    let out = Vec.filled<u32>(2,0)
+    assert offset_batch(counts,meta,1,1000000001,mut out) == 1
+    assert out[0] == 999999999 && out[1] == 1000000001
+}

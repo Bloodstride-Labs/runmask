@@ -28,5 +28,8 @@ int main(void) {
     uint32_t pasted[12];
     int32_t padded=rm_paste(runs,n,2,3,1,1,4,5,pasted,12);
     assert(padded>0 && rm_area(pasted,padded,4,5)==3);
+    uint32_t local[]={0,4,0,4}, shapes[]={2,2,0,0,2, 2,2,1,1,2}, scores[2];
+    assert(rm_offset_batch(local,4,shapes,10,3,3,scores,2)==1);
+    assert(scores[0]==1 && scores[1]==7);
     return 0;
 }

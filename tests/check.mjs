@@ -89,3 +89,44 @@ assert.deepEqual([...rm.crop(Uint32Array.of(0,2000000000),100000,20000,17,42,2,3
 
 assert.throws(()=>rm.paste(Uint32Array.of(4),2,2,1,0,2,2))
 assert.deepEqual([...rm.paste(Uint32Array.of(0,1),1,1,19999,99999,100000,20000)],[1999999999,1])
+
+// Independent dense placement and paste+overlap serve as separate references.
+{
+  const H=23,W=29,pairs=[],expected=[]
+  function detection(index) {
+    const height=1+next()%H,width=1+next()%W
+    const x=next()%(W-width+1),y=next()%(H-height+1)
+    const local=Uint8Array.from({length:height*width},(_,j)=>
+      index%9===0?0:index%9===1?1:index%9===2?j%2:Number(next()%7<3))
+    const dense=new Uint8Array(W*H)
+    for(let row=0;row<height;row++)
+      dense.set(local.subarray(row*width,(row+1)*width),(row+y)*W+x)
+    const rle=rm.encode(local,height,width)
+    const pad=Uint32Array.of(123,...rle,123)
+    return {mask:{counts:pad.subarray(1,-1),height,width,x,y},dense,
+            full:rm.paste(rle,height,width,x,y,H,W)}
+  }
+  for(let i=0;i<600;i++){
+    const a=detection(i),b=detection(i+4)
+    let both=0,either=0
+    for(let p=0;p<H*W;p++){
+      both+=a.dense[p]&b.dense[p]
+      either+=a.dense[p]|b.dense[p]
+    }
+    assert.deepEqual([...rm.overlap(a.full,b.full,H,W)],[both,either])
+    pairs.push([a.mask,b.mask])
+    expected.push(both,either)
+  }
+  assert.deepEqual(rm.offsetBatch(pairs,H,W),Uint32Array.from(expected))
+  assert.deepEqual(rm.offsetBatch(pairs.map(([a,b])=>[b,a]),H,W),Uint32Array.from(expected))
+  assert.deepEqual(rm.offsetBatch([],H,W),new Uint32Array())
+  const mask={counts:Uint32Array.of(0,4),height:2,width:2,x:0,y:0}
+  for(const invalid of [{x:-1},{y:1.5},{x:W-1},{height:0},{counts:Uint32Array.of(2,0,2)},
+                        {counts:Uint32Array.of(3)},{counts:[0,4]}]){
+    assert.throws(()=>rm.offsetBatch([[mask,mask],[mask,{...mask,...invalid}]],H,W))
+  }
+  assert.throws(()=>rm.offsetBatch([[mask]],H,W))
+  const wide={counts:Uint32Array.of(0,1000000000),height:1,width:1000000000,x:0,y:0}
+  assert.deepEqual([...rm.offsetBatch([[wide,{...wide,x:1}]],1,1000000001)],[999999999,1000000001])
+}
+console.log('600 paired offset scenes passed in both orders, including dense and pasted references')
