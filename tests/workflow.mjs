@@ -37,3 +37,6 @@ import {matchObjects} from '../tools/audit.mjs'
   assert.deepEqual(matchObjects([{...image,references:[],predictions:[]}])[0].matches,[])
   assert.equal(matchObjects([{...image,predictions:[{...a,counts:[0,2,2]}]}])[0].matches[0].iou,0.5)
 }
+
+// Keep the README example executable from a fresh checkout.
+await import('../examples/first-run.mjs')

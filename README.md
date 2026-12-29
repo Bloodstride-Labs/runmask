@@ -11,6 +11,9 @@ Read COCO segmentation masks, convert between pixels and runs, and measure area,
 
 [COCO format guide](docs/COCO.md) · [Decode JSON interactively](https://runmask.vercel.app/#codec) · [C example](examples/basic.c)
 
+**Try it offline** · [Place a cropped detection on a canvas](examples/first-run.mjs) · [Find an open starter task](https://github.com/Bloodstride-Labs/runmask/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr+label%3A%22good+first+issue%22)
+
+Paste a small mask at an offset and recover it without changing its area. From this checkout with Node.js 22+, run `node examples/first-run.mjs`. Expect `3 foreground pixels`.
 
 **[Open the workbench · Audit segmentation quality](https://runmask.vercel.app/workbench/)**
 
