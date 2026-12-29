@@ -23,6 +23,28 @@ for (let id=0; id<550; id++) {
   if (id < 2) a.fill(id)
   const x=rm.encode(a,h,w), y=rm.encode(b,h,w)
   assert.deepEqual(x,counts(a,h,w))
+  const padded=new Uint8Array((h+2)*(w+3))
+  for(let r=0;r<h;r++)padded.set(a.subarray(r*w,r*w+w),(r+1)*(w+3)+2)
+  const placed=rm.paste(x,h,w,2,1,h+2,w+3)
+  assert.deepEqual(placed,counts(padded,h+2,w+3))
+  assert.deepEqual(rm.crop(placed,h+2,w+3,2,1,w,h),x)
+  assert.deepEqual(rm.paste(x,h,w,0,0,h,w),x)
+  const left=id%w,top=Math.floor(id/3)%h
+  const width=1+id%(w-left),height=1+id%(h-top)
+  const clipped=Uint8Array.from({length:width*height},(_,j)=>a[(top+Math.floor(j/width))*w+left+j%width])
+  assert.deepEqual(rm.crop(x,h,w,left,top,width,height),counts(clipped,height,width))
+  assert.deepEqual(rm.crop(x,h,w,0,0,w,h),x)
+  const cm=rm.confusion(x,y,h,w),err=rm.errors(x,y,h,w)
+  assert.equal(cm.tp+cm.fp+cm.fn+cm.tn,h*w)
+  assert.equal(cm.fp,a.filter((v,i)=>!v&&b[i]).length)
+  assert.equal(cm.fn,a.filter((v,i)=>v&&!b[i]).length)
+  assert.equal(rm.area(err.falsePositives,h,w),cm.fp)
+  assert.equal(rm.area(err.falseNegatives,h,w),cm.fn)
+  for(const [op,fn] of [['union',(p,q)=>p||q],['intersection',(p,q)=>p&&q],
+      ['difference',(p,q)=>p&&!q],['xor',(p,q)=>!!p!==!!q]]){
+    const expected=a.map((p,i)=>Number(!!fn(p,b[i])))
+    assert.deepEqual(rm.combine(x,y,h,w,op),counts(expected,h,w))
+  }
   assert.deepEqual(rm.expand(rm.compress(x,h,w),h,w),x)
   const indices = [...a.keys()].filter(i=>a[i])
   const xs=indices.map(i=>i%w), ys=indices.map(i=>Math.floor(i/w))
@@ -108,3 +130,51 @@ console.log('COCO strings, signed deltas, malformed runs, extreme sizes and exac
   assert.deepEqual(rm.decode(expanded, h, w), empty)
 }
 console.log('Compressed crop restored onto offset canvas and all-background edge case passed')
+assert.throws(()=>rm.crop(Uint32Array.of(4),2,2,1,0,2,2))
+assert.throws(()=>rm.crop(Uint32Array.of(4),2,2,0,0,0,1))
+assert.deepEqual([...rm.crop(Uint32Array.of(0,2000000000),100000,20000,17,42,2,3)],[0,6])
+
+assert.throws(()=>rm.paste(Uint32Array.of(4),2,2,1,0,2,2))
+assert.deepEqual([...rm.paste(Uint32Array.of(0,1),1,1,19999,99999,100000,20000)],[1999999999,1])
+
+// Independent dense placement and paste+overlap serve as separate references.
+{
+  const H=23,W=29,pairs=[],expected=[]
+  function detection(index) {
+    const height=1+next()%H,width=1+next()%W
+    const x=next()%(W-width+1),y=next()%(H-height+1)
+    const local=Uint8Array.from({length:height*width},(_,j)=>
+      index%9===0?0:index%9===1?1:index%9===2?j%2:Number(next()%7<3))
+    const dense=new Uint8Array(W*H)
+    for(let row=0;row<height;row++)
+      dense.set(local.subarray(row*width,(row+1)*width),(row+y)*W+x)
+    const rle=rm.encode(local,height,width)
+    const pad=Uint32Array.of(123,...rle,123)
+    return {mask:{counts:pad.subarray(1,-1),height,width,x,y},dense,
+            full:rm.paste(rle,height,width,x,y,H,W)}
+  }
+  for(let i=0;i<600;i++){
+    const a=detection(i),b=detection(i+4)
+    let both=0,either=0
+    for(let p=0;p<H*W;p++){
+      both+=a.dense[p]&b.dense[p]
+      either+=a.dense[p]|b.dense[p]
+    }
+    assert.deepEqual([...rm.overlap(a.full,b.full,H,W)],[both,either])
+    pairs.push([a.mask,b.mask])
+    expected.push(both,either)
+  }
+  assert.deepEqual(rm.offsetBatch(pairs,H,W),Uint32Array.from(expected))
+  assert.deepEqual(rm.offsetBatch(pairs.map(([a,b])=>[b,a]),H,W),Uint32Array.from(expected))
+  assert.deepEqual(rm.offsetBatch([],H,W),new Uint32Array())
+  const mask={counts:Uint32Array.of(0,4),height:2,width:2,x:0,y:0}
+  for(const invalid of [{x:-1},{y:1.5},{x:W-1},{height:0},{counts:Uint32Array.of(2,0,2)},
+                        {counts:Uint32Array.of(3)},{counts:[0,4]}]){
+    assert.throws(()=>rm.offsetBatch([[mask,mask],[mask,{...mask,...invalid}]],H,W))
+  }
+  assert.throws(()=>rm.offsetBatch([[mask]],H,W))
+  const wide={counts:Uint32Array.of(0,1000000000),height:1,width:1000000000,x:0,y:0}
+  assert.deepEqual([...rm.offsetBatch([[wide,{...wide,x:1}]],1,1000000001)],[999999999,1000000001])
+}
+console.log('600 paired offset scenes passed in both orders, including dense and pasted references')
+

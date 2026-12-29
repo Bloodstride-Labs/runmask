@@ -203,3 +203,222 @@ pub fn expand(src: [u8], height: u32, width: u32, mut dst: [u32]) -> i32 {
     }
     count.to_i32()
 }
+
+// Merge canonical COCO runs without materializing the pixel grid.
+@export("rm_combine")
+pub fn combine(a: [u32], b: [u32], height: u32, width: u32, op: u32, mut dst: [u32]) -> i32 {
+    if op>3 || area(a,height,width)<0 || area(b,height,width)<0 { return -1 }
+    let n = size(height,width)
+    let used: u64 = 0
+    for pass in 0..2 {
+        let i: u64 = 0
+        let j: u64 = 0
+        let stop_a = a[0].to_u64()
+        let stop_b = b[0].to_u64()
+        let pos: u64 = 0
+        let last = false
+        used = 1
+        if pass==1 { dst[0]=0 }
+        while pos<n {
+            if pos==stop_a { i+=1
+                stop_a+=a[i].to_u64() }
+            if pos==stop_b { j+=1
+                stop_b+=b[j].to_u64() }
+            let stop = std.num.min(stop_a,stop_b)
+            let x = i%2==1
+            let y = j%2==1
+            let on = if op==0 { x||y } else if op==1 { x&&y } else if op==2 { x&&!y } else { x!=y }
+            if on!=last {
+                last=on
+                used+=1
+                if pass==1 { dst[used-1]=0 }
+            }
+            if pass==1 { dst[used-1]+=(stop-pos).to_u32() }
+            pos=stop
+        }
+        if dst.len==0 { return used.to_i32() }
+        if dst.len<used { return -2 }
+    }
+    used.to_i32()
+}
+
+// Count selected pixels among the first p elements of a column-major image.
+priv fn prefix(p: u64, h: u64, x: u64, y: u64, w: u64, rows: u64) -> u64 {
+    let col = p/h
+    if col<x { return 0 }
+    if col>=x+w { return w*rows }
+    let r = p%h
+    let used: u64 = if r>y { std.num.min(rows,r-y) } else { 0 }
+    (col-x)*rows + used
+}
+
+// Transform run boundaries through the crop. Removed spans can join equal bits.
+@export("rm_crop")
+pub fn crop(src: [u32], height: u32, width: u32, left: u32, top: u32,
+            cols: u32, rows: u32, mut dst: [u32]) -> i32 {
+    let x = left.to_u64()
+    let y = top.to_u64()
+    let h = height.to_u64()
+    let w = cols.to_u64()
+    let rh = rows.to_u64()
+    if w==0 || rh==0 || x+w>width.to_u64() || y+rh>h || area(src,height,width)<0 { return -1 }
+    let used: u64 = 0
+    for pass in 0..2 {
+        let pos: u64 = 0
+        let prior: u64 = 0
+        let on = false
+        used = 1
+        if pass==1 { dst[0]=0 }
+        for i in 0..src.len {
+            pos+=src[i].to_u64()
+            let stop=prefix(pos,h,x,y,w,rh)
+            if stop>prior {
+                let bit=i%2==1
+                if bit!=on {
+                    on=bit
+                    used+=1
+                    if pass==1 { dst[used-1]=0 }
+                }
+                if pass==1 { dst[used-1]+=(stop-prior).to_u32() }
+                prior=stop
+            }
+        }
+        if dst.len==0 { return used.to_i32() }
+        if dst.len<used { return -2 }
+    }
+    used.to_i32()
+}
+
+// Map foreground spans into the destination. Only runs crossing a padded
+// column edge need splitting. The initial zero background run is canonical.
+@export("rm_paste")
+pub fn paste(src: [u32], height: u32, width: u32, left: u32, top: u32,
+             canvas_h: u32, canvas_w: u32, mut dst: [u32]) -> i32 {
+    let total=size(canvas_h,canvas_w)
+    let h=height.to_u64()
+    let ch=canvas_h.to_u64()
+    let x=left.to_u64()
+    let y=top.to_u64()
+    if total==0 || x+width.to_u64()>canvas_w.to_u64() || y+h>ch ||
+       area(src,height,width)<0 { return -1 }
+    let used: u64=0
+    for pass in 0..2 {
+        used=0
+        let pos: u64=0
+        let prior: u64=0
+        for i in 0..src.len {
+            let end=pos+src[i].to_u64()
+            if i%2==1 {
+                while pos<end {
+                    let row=pos%h
+                    let len=if h==ch { end-pos } else { std.num.min(h-row,end-pos) }
+                    let start=(x+pos/h)*ch+y+row
+                    if pass==1 {
+                        dst[used]=(start-prior).to_u32()
+                        dst[used+1]=len.to_u32()
+                    }
+                    used+=2
+                    prior=start+len
+                    pos+=len
+                }
+            }
+            pos=end
+        }
+        if prior<total {
+            if pass==1 { dst[used]=(total-prior).to_u32() }
+            used+=1
+        }
+        if dst.len==0 { return used.to_i32() }
+        if dst.len<used { return -2 }
+    }
+    used.to_i32()
+}
+
+// Project run boundaries into the rectangle common to both masks. A local
+// run may contribute no pixels there, so consume every tie before advancing.
+priv fn shared_pixels(a: [u32], b: [u32], meta: [u32]) -> u64 {
+    let ah = meta[0].to_u64()
+    let ax = meta[2].to_u64()
+    let ay = meta[3].to_u64()
+    let bh = meta[5].to_u64()
+    let bx = meta[7].to_u64()
+    let by = meta[8].to_u64()
+    let left = std.num.max(ax,bx)
+    let top = std.num.max(ay,by)
+    let right = std.num.min(ax+meta[1].to_u64(),bx+meta[6].to_u64())
+    let bottom = std.num.min(ay+ah,by+bh)
+    if right <= left || bottom <= top { return 0 }
+    let w = right-left
+    let h = bottom-top
+    let i: u64 = 0
+    let j: u64 = 0
+    let raw_a: u64 = 0
+    let raw_b: u64 = 0
+    let end_a: u64 = 0
+    let end_b: u64 = 0
+    let pos: u64 = 0
+    let shared: u64 = 0
+    while pos < w*h {
+        while end_a == pos {
+            raw_a += a[i].to_u64()
+            i += 1
+            end_a = prefix(raw_a,ah,left-ax,top-ay,w,h)
+        }
+        while end_b == pos {
+            raw_b += b[j].to_u64()
+            j += 1
+            end_b = prefix(raw_b,bh,left-bx,top-by,w,h)
+        }
+        let stop = std.num.min(end_a,end_b)
+        // i and j point to the next run, after a background-first run.
+        if i%2 == 0 && j%2 == 0 { shared += stop-pos }
+        pos = stop
+    }
+    shared
+}
+
+// Two descriptors per pair, each [height,width,x,y,number of runs].
+// Counts follow descriptor order. Reject the whole batch before any write.
+@export("rm_offset_batch")
+pub fn offset_batch(counts: [u32], descriptors: [u32], canvas_h: u32,
+                    canvas_w: u32, mut dst: [u32]) -> i32 {
+    let pairs = descriptors.len/10
+    if size(canvas_h,canvas_w) == 0 || descriptors.len%10 != 0 || pairs > MAX_PIXELS { return -1 }
+    if dst.len < 2*pairs { return -2 }
+    let offset: u64 = 0
+    for item in 0..2*pairs {
+        let i = item*5
+        let h = descriptors[i]
+        let w = descriptors[i+1]
+        let len = descriptors[i+4].to_u64()
+        if len > counts.len-offset ||
+           descriptors[i+2].to_u64()+w.to_u64() > canvas_w.to_u64() ||
+           descriptors[i+3].to_u64()+h.to_u64() > canvas_h.to_u64() { return -1 }
+        if area(counts[offset..offset+len],h,w) < 0 { return -1 }
+        offset += len
+    }
+    if offset != counts.len { return -1 }
+
+    offset = 0
+    for pair in 0..pairs {
+        let at = 10*pair
+        let middle = offset+descriptors[at+4].to_u64()
+        let end = middle+descriptors[at+9].to_u64()
+        let both = shared_pixels(counts[offset..middle],counts[middle..end],descriptors[at..at+10])
+        let foreground: u64 = 0
+        let run = offset+1
+        while run < middle {
+            foreground += counts[run].to_u64()
+            run += 2
+        }
+        run = middle+1
+        while run < end {
+            foreground += counts[run].to_u64()
+            run += 2
+        }
+        dst[2*pair] = both.to_u32()
+        dst[2*pair+1] = (foreground-both).to_u32()
+        offset = end
+    }
+    pairs.to_i32()
+}
