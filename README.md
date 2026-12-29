@@ -167,3 +167,22 @@ Call `api.confusion(reference,prediction,height,width)` for TP, FP, FN, TN, prec
 ## Restore a cropped detection to a larger frame
 
 Call `api.paste(runs,h,w,left,top,canvasHeight,canvasWidth)` for a new zero-background canvas. Coordinates are integral and the source rectangle must fit completely. The output uses canonical COCO column order. Use combine with union to overlay the result on an existing frame. Blood visits source runs and splits foreground spans only at padded column boundaries. Native rm_paste returns the required length for zero output capacity and leaves undersized buffers untouched.
+
+## Compare detections in different parts of an image
+
+Use local COCO counts and place each detection at its top-left pixel. No full-size canvas is allocated. For each pair the result contains the integer intersection followed by the union.
+
+~~~js
+import {load} from './node.mjs'
+const masks = await load()
+const a = {counts: Uint32Array.of(0,4), height:2, width:2, x:0, y:0}
+const b = {...a, x:1, y:1}
+const c = {...a, x:2}
+console.log([...masks.offsetBatch([[a,b], [a,c]], 4, 4)]) // [1, 7, 0, 8]
+~~~
+
+The last arguments are canvas height and width. All masks must fit completely within that canvas. Expand compressed strings first. Counts are column-major, start with background and may have a zero only in the first position. Two empty foregrounds return zero for both counts. The caller decides how to interpret a zero union.
+
+The JavaScript adapter packs up to 100,000 pairs and 16,777,216 run counts per call. The Blood kernel projects each run boundary into the common rectangle and walks the resulting streams together. Its time is linear in the run count, and its additional scratch space is constant.
+
+For the C interface, concatenate counts in pair order, left then right. Supply five uint32 fields per mask in the same order (height, width, x, y, count length). The final output must be a separate array with two uint32 slots per pair. The function rm_offset_batch returns the pair count, −1 for invalid data or −2 for insufficient capacity. It validates the full batch before writing. See the [C example](examples/basic.c).

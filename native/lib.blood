@@ -333,3 +333,92 @@ pub fn paste(src: [u32], height: u32, width: u32, left: u32, top: u32,
     }
     used.to_i32()
 }
+
+// Project run boundaries into the rectangle common to both masks. A local
+// run may contribute no pixels there, so consume every tie before advancing.
+priv fn shared_pixels(a: [u32], b: [u32], meta: [u32]) -> u64 {
+    let ah = meta[0].to_u64()
+    let ax = meta[2].to_u64()
+    let ay = meta[3].to_u64()
+    let bh = meta[5].to_u64()
+    let bx = meta[7].to_u64()
+    let by = meta[8].to_u64()
+    let left = std.num.max(ax,bx)
+    let top = std.num.max(ay,by)
+    let right = std.num.min(ax+meta[1].to_u64(),bx+meta[6].to_u64())
+    let bottom = std.num.min(ay+ah,by+bh)
+    if right <= left || bottom <= top { return 0 }
+    let w = right-left
+    let h = bottom-top
+    let i: u64 = 0
+    let j: u64 = 0
+    let raw_a: u64 = 0
+    let raw_b: u64 = 0
+    let end_a: u64 = 0
+    let end_b: u64 = 0
+    let pos: u64 = 0
+    let shared: u64 = 0
+    while pos < w*h {
+        while end_a == pos {
+            raw_a += a[i].to_u64()
+            i += 1
+            end_a = prefix(raw_a,ah,left-ax,top-ay,w,h)
+        }
+        while end_b == pos {
+            raw_b += b[j].to_u64()
+            j += 1
+            end_b = prefix(raw_b,bh,left-bx,top-by,w,h)
+        }
+        let stop = std.num.min(end_a,end_b)
+        // i and j point to the next run, after a background-first run.
+        if i%2 == 0 && j%2 == 0 { shared += stop-pos }
+        pos = stop
+    }
+    shared
+}
+
+// Two descriptors per pair, each [height,width,x,y,number of runs].
+// Counts follow descriptor order. Reject the whole batch before any write.
+@export("rm_offset_batch")
+pub fn offset_batch(counts: [u32], descriptors: [u32], canvas_h: u32,
+                    canvas_w: u32, mut dst: [u32]) -> i32 {
+    let pairs = descriptors.len/10
+    if size(canvas_h,canvas_w) == 0 || descriptors.len%10 != 0 || pairs > MAX_PIXELS { return -1 }
+    if dst.len < 2*pairs { return -2 }
+    let offset: u64 = 0
+    for item in 0..2*pairs {
+        let i = item*5
+        let h = descriptors[i]
+        let w = descriptors[i+1]
+        let len = descriptors[i+4].to_u64()
+        if len > counts.len-offset ||
+           descriptors[i+2].to_u64()+w.to_u64() > canvas_w.to_u64() ||
+           descriptors[i+3].to_u64()+h.to_u64() > canvas_h.to_u64() { return -1 }
+        if area(counts[offset..offset+len],h,w) < 0 { return -1 }
+        offset += len
+    }
+    if offset != counts.len { return -1 }
+
+    offset = 0
+    for pair in 0..pairs {
+        let at = 10*pair
+        let middle = offset+descriptors[at+4].to_u64()
+        let end = middle+descriptors[at+9].to_u64()
+        let both = shared_pixels(counts[offset..middle],counts[middle..end],descriptors[at..at+10])
+        let foreground: u64 = 0
+        let run = offset+1
+        while run < middle {
+            foreground += counts[run].to_u64()
+            run += 2
+        }
+        run = middle+1
+        while run < end {
+            foreground += counts[run].to_u64()
+            run += 2
+        }
+        dst[2*pair] = both.to_u32()
+        dst[2*pair+1] = (foreground-both).to_u32()
+        offset = end
+    }
+    pairs.to_i32()
+}
