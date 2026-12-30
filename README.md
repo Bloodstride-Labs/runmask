@@ -111,6 +111,8 @@ The [format guide](docs/COCO.md) covers byte order, capacity checks, JSON escapi
 
 ## Build from source
 
+[Native exports, WebAssembly provenance and private reporting](SECURITY.md) · Run `node tests/verify-artifact.mjs` to verify the bundled kernel before use.
+
 Use [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 16+ and LLVM's wasm-ld on PATH. The compiler is pre-alpha. Use an x86-64-v3 capable build host. On Windows install Visual Studio C++ Build Tools, the Windows SDK and lld-link. Use the C example as a native integration check.
 
 ```sh
