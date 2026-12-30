@@ -95,29 +95,21 @@ console.log('COCO strings, signed deltas, malformed runs, extreme sizes and exac
   const [bx, by, bw, bh] = rm.bounds(expanded, h, w)
   assert.deepEqual([bx, by, bw, bh], [2, 1, 4, 3])
 
-  const decoded = rm.decode(expanded, h, w)
-  const crop = new Uint8Array(bh * bw)
-  for (let r = 0; r < bh; r++) {
-    for (let c = 0; c < bw; c++) {
-      crop[r * bw + c] = decoded[(by + r) * w + (bx + c)]
-    }
-  }
-  assert.deepEqual([...rm.bounds(rm.encode(crop, bh, bw), bh, bw)], [0, 0, bw, bh])
+  // Exercise both RLE operations before returning to dense pixels.
+  const crop = rm.crop(expanded, h, w, bx, by, bw, bh)
+  assert.deepEqual([...rm.bounds(crop, bh, bw)], [0, 0, bw, bh])
+  assert.equal(rm.area(crop, bh, bw), fg.length)
 
   const canvasH = 9, canvasW = 11, dstX = 3, dstY = 2
-  const restored = new Uint8Array(canvasH * canvasW)
-  for (let r = 0; r < bh; r++) {
-    for (let c = 0; c < bw; c++) {
-      restored[(dstY + r) * canvasW + (dstX + c)] = crop[r * bw + c]
-    }
-  }
+  const placed = rm.paste(crop, bh, bw, dstX, dstY, canvasH, canvasW)
+  const restored = rm.decode(placed, canvasH, canvasW)
 
   const expected = new Uint8Array(canvasH * canvasW)
   for (const [r, c] of fg) {
     expected[(dstY + (r - by)) * canvasW + (dstX + (c - bx))] = 1
   }
   assert.deepEqual(restored, expected)
-  assert.deepEqual([...rm.bounds(rm.encode(restored, canvasH, canvasW), canvasH, canvasW)], [dstX, dstY, bw, bh])
+  assert.deepEqual([...rm.bounds(placed, canvasH, canvasW)], [dstX, dstY, bw, bh])
 }
 
 // All-background non-square mask edge case
@@ -128,6 +120,12 @@ console.log('COCO strings, signed deltas, malformed runs, extreme sizes and exac
   assert.deepEqual([...rm.bounds(expanded, h, w)], [0, 0, 0, 0])
   assert.equal(rm.area(expanded, h, w), 0)
   assert.deepEqual(rm.decode(expanded, h, w), empty)
+  // An empty foreground has a zero-size box. Crop an explicit positive
+  // rectangle instead and verify that placement adds no foreground.
+  const crop = rm.crop(expanded, h, w, 1, 1, 4, 3)
+  const placed = rm.paste(crop, 3, 4, 3, 2, 9, 11)
+  assert.deepEqual([...rm.bounds(placed, 9, 11)], [0, 0, 0, 0])
+  assert.deepEqual(rm.decode(placed, 9, 11), new Uint8Array(99))
 }
 console.log('Compressed crop restored onto offset canvas and all-background edge case passed')
 assert.throws(()=>rm.crop(Uint32Array.of(4),2,2,1,0,2,2))
@@ -177,4 +175,3 @@ assert.deepEqual([...rm.paste(Uint32Array.of(0,1),1,1,19999,99999,100000,20000)]
   assert.deepEqual([...rm.offsetBatch([[wide,{...wide,x:1}]],1,1000000001)],[999999999,1000000001])
 }
 console.log('600 paired offset scenes passed in both orders, including dense and pasted references')
-
