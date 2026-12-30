@@ -83,6 +83,51 @@ for(const n of [1,15,16,31,32,512,65537,2147483646]){
 }
 console.log('COCO strings, signed deltas, malformed runs, extreme sizes and exact boxes passed')
 
+// Non-square dense mask: compress -> expand -> crop -> paste onto offset canvas
+{
+  const h = 5, w = 7
+  const mask = new Uint8Array(h * w)
+  const fg = [[1, 2], [1, 4], [2, 3], [3, 2], [3, 5]] // [row, col]
+  for (const [r, c] of fg) mask[r * w + c] = 1
+
+  const compressed = rm.compress(rm.encode(mask, h, w), h, w)
+  const expanded = rm.expand(compressed, h, w)
+  const [bx, by, bw, bh] = rm.bounds(expanded, h, w)
+  assert.deepEqual([bx, by, bw, bh], [2, 1, 4, 3])
+
+  // Exercise both RLE operations before returning to dense pixels.
+  const crop = rm.crop(expanded, h, w, bx, by, bw, bh)
+  assert.deepEqual([...rm.bounds(crop, bh, bw)], [0, 0, bw, bh])
+  assert.equal(rm.area(crop, bh, bw), fg.length)
+
+  const canvasH = 9, canvasW = 11, dstX = 3, dstY = 2
+  const placed = rm.paste(crop, bh, bw, dstX, dstY, canvasH, canvasW)
+  const restored = rm.decode(placed, canvasH, canvasW)
+
+  const expected = new Uint8Array(canvasH * canvasW)
+  for (const [r, c] of fg) {
+    expected[(dstY + (r - by)) * canvasW + (dstX + (c - bx))] = 1
+  }
+  assert.deepEqual(restored, expected)
+  assert.deepEqual([...rm.bounds(placed, canvasH, canvasW)], [dstX, dstY, bw, bh])
+}
+
+// All-background non-square mask edge case
+{
+  const h = 5, w = 7
+  const empty = new Uint8Array(h * w)
+  const expanded = rm.expand(rm.compress(rm.encode(empty, h, w), h, w), h, w)
+  assert.deepEqual([...rm.bounds(expanded, h, w)], [0, 0, 0, 0])
+  assert.equal(rm.area(expanded, h, w), 0)
+  assert.deepEqual(rm.decode(expanded, h, w), empty)
+  // An empty foreground has a zero-size box. Crop an explicit positive
+  // rectangle instead and verify that placement adds no foreground.
+  const crop = rm.crop(expanded, h, w, 1, 1, 4, 3)
+  const placed = rm.paste(crop, 3, 4, 3, 2, 9, 11)
+  assert.deepEqual([...rm.bounds(placed, 9, 11)], [0, 0, 0, 0])
+  assert.deepEqual(rm.decode(placed, 9, 11), new Uint8Array(99))
+}
+console.log('Compressed crop restored onto offset canvas and all-background edge case passed')
 assert.throws(()=>rm.crop(Uint32Array.of(4),2,2,1,0,2,2))
 assert.throws(()=>rm.crop(Uint32Array.of(4),2,2,0,0,0,1))
 assert.deepEqual([...rm.crop(Uint32Array.of(0,2000000000),100000,20000,17,42,2,3)],[0,6])
