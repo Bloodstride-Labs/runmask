@@ -11,6 +11,7 @@ jobs:
       - name: Check the bundled WebAssembly library
         run: |
           node tests/check.mjs
+          node tests/verify-artifact.mjs
           node --check web/demo.mjs
           node --check web/inspector.mjs
       - name: Install the pinned Blood toolchain
@@ -32,6 +33,7 @@ jobs:
           blood build runmask --emit cdylib --opt 3 --target wasm32-unknown-unknown -o ../web/runmask.wasm
           cd ..
           git diff --exit-code -- runmask.h
+          node tests/verify-artifact.mjs
           clang -Wall -Wextra -Werror -I. examples/basic.c ./runmask.so -o /tmp/runmask-example
           LD_LIBRARY_PATH="$PWD" /tmp/runmask-example
           python3 -m venv "$RUNNER_TEMP/interop"
