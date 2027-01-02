@@ -68,6 +68,25 @@ assert.throws(()=>rm.decode(Uint32Array.of(1),-1,1))
 assert.throws(()=>rm.encode(new Uint8Array(2),1,1))
 console.log('550 mask pairs, column order, normalization, area, intersection/union and rejection checks passed')
 
+// Swapping the masks exchanges the error pixels but preserves the overlap.
+{
+  const h = 2, w = 3
+  const reference = rm.encode(Uint8Array.of(1, 1, 0, 0, 0, 0), h, w)
+  const prediction = rm.encode(Uint8Array.of(0, 1, 0, 0, 1, 0), h, w)
+  const atZero = Uint8Array.of(1, 0, 0, 0, 0, 0)
+  const atFour = Uint8Array.of(0, 0, 0, 0, 1, 0)
+
+  const forward = rm.errors(reference, prediction, h, w)
+  assert.deepEqual(rm.decode(forward.falsePositives, h, w), atFour)
+  assert.deepEqual(rm.decode(forward.falseNegatives, h, w), atZero)
+  assert.deepEqual([...rm.overlap(reference, prediction, h, w)], [1, 3])
+
+  const reversed = rm.errors(prediction, reference, h, w)
+  assert.deepEqual(rm.decode(reversed.falsePositives, h, w), atZero)
+  assert.deepEqual(rm.decode(reversed.falseNegatives, h, w), atFour)
+  assert.deepEqual([...rm.overlap(prediction, reference, h, w)], [1, 3])
+}
+
 const known = Uint32Array.of(0,2,1,1,2)
 assert.equal(rm.compress(known,2,3),'021O1')
 assert.deepEqual(rm.expand('021O1',2,3),known)
